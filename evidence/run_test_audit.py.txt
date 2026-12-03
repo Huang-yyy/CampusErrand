@@ -1,0 +1,4 @@
+正常单(矿泉水): (200, {'id': 9, 'status': 'open', 'audit_status': 'approved', 'audit_note': '已通过平台审核。'})
+违禁单(香烟): (200, {'id': 10, 'status': 'rejected', 'audit_status': 'rejected', 'audit_note': '申报内容命中平台审核规则,发布未通过(涉及物品:香烟、烟)。平台将不公开该信息。'})
+空申报: 200
+路人视角正常单 content: None

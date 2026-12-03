@@ -80,27 +80,33 @@
   <div class="card">
     <h3>发布代跑任务</h3>
     <div class="row">
-      <div><label>取件地址（具体到驿站）</label><input id="f_pickup" placeholder="如：横琴菜鸟驿站（口岸店）"></div>
+      <div><label>取件地址（具体到驿站）</label><input id="f_pickup" placeholder="如：校内菜鸟驿站（生活区店）"></div>
       <div><label>送达</label>
-        <select id="f_delivery"><option>宿舍（校内）</option><option>擎天会</option></select>
+        <select id="f_delivery"><option>宿舍（生活区）</option><option>宿舍（教学区）</option><option>宿舍（东区）</option></select>
       </div>
     </div>
     <div class="row">
       <div><label>类型</label>
-        <select id="f_cat"><option value="parcel">包裹</option><option value="meal">外卖</option><option value="print">打印</option><option value="shopping">跨境代购</option></select>
+        <select id="f_cat"><option value="parcel">包裹</option><option value="meal">外卖</option><option value="print">打印</option><option value="shopping">代买</option></select>
       </div>
       <div><label>物件大小</label>
         <select id="f_size"><option value="small">小件</option><option value="medium" selected>中件</option><option value="large">大件</option></select>
       </div>
     </div>
     <div class="row">
-      <div><label>悬赏(¥)</label><input id="f_bounty" type="number" value="8" min="1"></div>
+      <div><label>悬赏(¥)</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input id="f_bounty" type="number" value="8" min="1" style="flex:1">
+          <button class="sm ghost" id="btn_ai" type="button" title="根据取件点与申报内容给出建议价与风险提示">AI 建议</button>
+        </div>
+      </div>
       <div><label>任务标签(逗号分隔,可留空)</label>
         <input id="f_tags" placeholder="如:急单, 易碎, 生鲜"></div>
     </div>
     <label>包裹内容申报(必填 · 审核详情仅你与平台可见,不向接单者与其他人公开)</label>
     <textarea id="f_content" rows="2" placeholder="如:衣服、书本、零食(食品需密封)…请如实申报"></textarea>
-    <label>说明</label><textarea id="f_desc" rows="2" placeholder="包裹在横琴快递站,取件码接单后显示"></textarea>
+    <div id="ai_tips" style="display:none;margin:6px 0 2px;font-size:12px;line-height:1.6;color:#7a4b00;background:#fff7e8;border-left:3px solid #f0a020;padding:6px 8px;border-radius:4px"></div>
+    <label>说明</label><textarea id="f_desc" rows="2" placeholder="包裹在校内快递站，取件码接单后显示"></textarea>
     <div style="margin-top:10px"><button id="btn_post">发布</button><span class="err" id="post_err"></span></div>
   </div>
 
@@ -113,7 +119,7 @@
         <option value="parcel">包裹</option>
         <option value="meal">外卖</option>
         <option value="print">打印</option>
-        <option value="shopping">跨境代购</option>
+        <option value="shopping">代买</option>
       </select>
       <select id="flt_size">
         <option value="">全部大小</option>
@@ -134,7 +140,7 @@
     <h3>我的常跑路线 <span style="font-size:12px;color:#888;font-weight:normal">设置后,顺路任务会优先推荐给你</span></h3>
     <div class="row">
       <div style="flex:3"><label>常去取件点/路线关键词(逗号分隔)</label>
-        <input id="my_routes" placeholder="如:横琴, 菜鸟驿站, 十字门"></div>
+        <input id="my_routes" placeholder="如:菜鸟驿站, 近邻宝, 快递柜"></div>
       <div style="flex:1;display:flex;align-items:flex-end">
         <button id="btn_routes" style="width:100%">保存路线</button>
       </div>
@@ -212,6 +218,30 @@ $('btn_recharge').onclick = ()=>{
 };
 
 
+
+// ---- AI 辅助:只给建议与提示,不决定审核结果(审核由规则 + 人工负责) ----
+$('btn_ai').onclick = async ()=>{
+  const btn = $('btn_ai'); btn.disabled = true; btn.textContent = '思考中…';
+  try{
+    const r = await fetch('/api/ai/suggest', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        content: $('f_content').value, pickup: $('f_pickup').value,
+        delivery: $('f_delivery').value, category: $('f_cat').value
+      })
+    });
+    const d = await r.json();
+    if(d.bounty) $('f_bounty').value = d.bounty;
+    const src = (d.source||'').indexOf('llm')===0 ? 'AI' : '本地规则';
+    const tips = (d.tips && d.tips.length) ? d.tips.map(t=>'· '+t).join('<br>') : '申报内容暂无明显风险提示';
+    const box = $('ai_tips');
+    box.style.display = 'block';
+    box.innerHTML = tips + '<br><span style="color:#999">（'+src+' 给出的建议，仅供填写参考；能否发布由平台审核决定）</span>';
+  }catch(e){
+    const box = $('ai_tips'); box.style.display='block';
+    box.innerHTML = 'AI 建议暂不可用，可手动填写赏金。';
+  }finally{ btn.disabled = false; btn.textContent = 'AI 建议'; }
+};
 
 $('btn_post').onclick = async ()=>{
   if(!ME) return alert('请先登录');

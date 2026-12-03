@@ -1,0 +1,25 @@
+1) /admin 页面可访问
+   HTTP 200 | 含口令输入框: True | 含审核工作台: True
+
+2) 权限:错误口令被拒
+   错误口令 -> 403 platform access only
+
+3) 发一个含违禁词的单(自动拒绝),再人工通过让它重新上架
+   自动审核: rejected | 订单状态: rejected
+   后台可见申报内容: 一瓶酒精喷雾 | 标签: 急单 | 发布者: 审核测试同学
+   人工通过 -> audit=approved status=open note=人工确认可带,放行
+   公开市场可见: 人工复核演示单 | content 脱敏为: None
+
+4) 再人工驳回 -> 订单下架
+   驳回 -> audit=rejected status=rejected
+   公开市场已查无此单(下架成功)
+
+5) 非法 decision 被拒
+   -> 400 decision 只能是 approve 或 reject
+
+6) 状态筛选统计
+   pending   0 条, 全部状态正确: True
+   approved  7 条, 全部状态正确: True
+   rejected  5 条, 全部状态正确: True
+
+全部断言通过 ✅ 审核后台端到端正常

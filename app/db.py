@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS errands (
     description   TEXT NOT NULL,
     category      TEXT NOT NULL DEFAULT 'parcel',  -- parcel | meal | print | shopping
     size          TEXT NOT NULL DEFAULT 'medium',  -- small | medium | large(物件大中小)
-    pickup        TEXT NOT NULL,           -- where to collect (e.g. Hengqin courier point)
-    delivery      TEXT NOT NULL DEFAULT 'Dormitory',  -- fixed: dorm / Qingtian Hui
+    pickup        TEXT NOT NULL,           -- where to collect (e.g. campus parcel station)
+    delivery      TEXT NOT NULL DEFAULT 'Dormitory',  -- fixed: on-campus dorm (mainland scenario)
     bounty        REAL NOT NULL,
     status        TEXT NOT NULL DEFAULT 'pending',  -- pending审核 | open | accepted | delivered | rejected | cancelled
     requester_id  INTEGER NOT NULL REFERENCES users(id),

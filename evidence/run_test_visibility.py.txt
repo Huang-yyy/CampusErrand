@@ -1,0 +1,23 @@
+C:\Users\1\CampusErrand\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+==============================================================================
+权限矩阵(SEC-1.4 / 1.5)   ✓=可见  ·=不可见(值为 None)
+==============================================================================
+字段            下单人       管理员       接单跑腿员         其他人       
+------------------------------------------------------------------------------
+content       ✓         ✓         ✓             ·         
+pickup_code   ·         ·         ✓             ·         
+audit_note    ✓         ✓         ·             ·         
+requester     ✓         ✓         ✓             ·         
+
+公开字段(所有人可见): id, title, description, category, size, pickup, delivery, bounty, status, tags, created_at, accepted_at, delivered_at, audit_status, requester_id, runner_id
+
+==============================================================================
+集成测试(临时库 + TestClient):同一条订单,三个视角
+==============================================================================
+已建单 eid=1  audit=approved  status=open
+
+==============================================================================
+断言统计:通过 78 · 失败 0
+全部通过 ✅  —— 这张矩阵可以直接作为测试章节与隐私设计的证据
+==============================================================================

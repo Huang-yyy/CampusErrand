@@ -1,0 +1,198 @@
+INFO:     Started server process [23588]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:17112 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47044 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47045 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47046 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47047 - "GET /api/errands?viewer_id=999 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47048 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47049 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47050 - "GET /api/audit/items?key=hacker HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:47051 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47052 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47053 - "GET /api/audit/items?key=***REDACTED***&status=rejected HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47054 - "POST /api/audit/items/52 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47055 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47056 - "POST /api/audit/items/52 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47057 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47058 - "POST /api/audit/items/52 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:47059 - "GET /api/audit/items?key=***REDACTED***&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47060 - "GET /api/audit/items?key=***REDACTED***&status=approved HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47061 - "GET /api/audit/items?key=***REDACTED***&status=rejected HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47062 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47063 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43273 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43274 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43275 - "GET /api/errands?tag=%E6%80%A5%E5%8D%95 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43276 - "GET /api/errands?category=meal HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43277 - "GET /api/errands?size=small&tag=%E6%98%93%E7%A2%8E HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43278 - "GET /api/errands?q=%E5%8D%81%E5%AD%97%E9%97%A8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43279 - "POST /api/messages HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:43280 - "POST /api/errands/53/accept HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43281 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43282 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43283 - "POST /api/messages HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:43284 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43285 - "GET /api/messages?errand_id=53&viewer_id=57 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:43286 - "GET /api/messages?errand_id=53&viewer_id=55 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43287 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43288 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43289 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43290 - "POST /api/users/56/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43291 - "POST /api/users/58/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43292 - "POST /api/users/59/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43293 - "POST /api/users/60/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43294 - "GET /api/match?errand_id=54 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43295 - "GET /api/match?pickup=%E6%A8%AA%E7%90%B4%E8%8F%9C%E9%B8%9F%E9%A9%BF%E7%AB%99 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:43296 - "GET /api/match?errand_id=53 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:16051 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23455 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23455 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23455 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:57232 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57232 - "GET /api/user/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57232 - "GET /api/errands?viewer_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51379 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51379 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51379 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:51379 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51379 - "GET /api/user/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51379 - "GET /api/errands?viewer_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7963 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7963 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:7963 - "GET /api/audit/items?key=***REDACTED***&limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7963 - "GET /api/audit/items?key=***REDACTED***&limit=200 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:7963 - "GET /api/audit/items?key=***REDACTED***&limit=500 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59761 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59761 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11298 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11298 - "GET /api/user/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:11298 - "GET /api/errands?viewer_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46774 - "GET /api/messages?errand_id=2&viewer_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:23924 - "GET /api/match?errand_id=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5397 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5397 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5397 - "GET /favicon.ico HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:5397 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5397 - "GET /api/user/1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5397 - "GET /api/errands?viewer_id=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5397 - "POST /api/ai/suggest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:6513 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2827 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2828 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2829 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2830 - "GET /api/errands?viewer_id=999 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2831 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2832 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2833 - "GET /api/audit/items?key=hacker HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:2834 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2835 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2836 - "GET /api/audit/items?key=***REDACTED***&status=rejected HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2837 - "POST /api/audit/items/12 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2838 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2839 - "POST /api/audit/items/12 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2840 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2841 - "POST /api/audit/items/12 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:2842 - "GET /api/audit/items?key=***REDACTED***&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2843 - "GET /api/audit/items?key=***REDACTED***&status=approved HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2844 - "GET /api/audit/items?key=***REDACTED***&status=rejected HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2845 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2846 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2847 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2848 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2849 - "GET /api/errands?tag=%E6%80%A5%E5%8D%95 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2850 - "GET /api/errands?category=meal HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2851 - "GET /api/errands?size=small&tag=%E6%98%93%E7%A2%8E HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2852 - "GET /api/errands?q=%E5%8D%81%E5%AD%97%E9%97%A8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2853 - "POST /api/messages HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:2854 - "POST /api/errands/13/accept HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2855 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2856 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2857 - "POST /api/messages HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:2858 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2859 - "GET /api/messages?errand_id=13&viewer_id=9 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:2860 - "GET /api/messages?errand_id=13&viewer_id=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2861 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2862 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2863 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2864 - "POST /api/users/8/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2865 - "POST /api/users/10/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2866 - "POST /api/users/11/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2867 - "POST /api/users/12/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2868 - "GET /api/match?errand_id=14 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2870 - "GET /api/match?pickup=%E6%A8%AA%E7%90%B4%E8%8F%9C%E9%B8%9F%E9%A9%BF%E7%AB%99 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:2871 - "GET /api/match?errand_id=13 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:5595 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5596 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5597 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5598 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5599 - "GET /api/errands?tag=%E6%80%A5%E5%8D%95 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5600 - "GET /api/errands?category=meal HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5601 - "GET /api/errands?size=small&tag=%E6%98%93%E7%A2%8E HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5602 - "GET /api/errands?q=%E7%AC%AC%E4%B8%89%E9%A3%9F%E5%A0%82 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5603 - "POST /api/messages HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:5604 - "POST /api/errands/9/accept HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5605 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5606 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5607 - "POST /api/messages HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:5608 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5609 - "GET /api/messages?errand_id=9&viewer_id=8 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:5610 - "GET /api/messages?errand_id=9&viewer_id=6 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5611 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5612 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5613 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5614 - "POST /api/users/7/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5615 - "POST /api/users/9/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5616 - "POST /api/users/10/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5617 - "POST /api/users/11/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5618 - "GET /api/match?errand_id=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5619 - "GET /api/match?pickup=%E6%A0%A1%E5%86%85%E8%8F%9C%E9%B8%9F%E9%A9%BF%E7%AB%99 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5620 - "GET /api/match?errand_id=9 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:5654 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5655 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5656 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5657 - "GET /api/errands?viewer_id=999 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5658 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5659 - "GET /admin HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5660 - "GET /api/audit/items?key=hacker HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:5661 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5662 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5663 - "GET /api/audit/items?key=***REDACTED***&status=rejected HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5664 - "POST /api/audit/items/12 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5665 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5666 - "POST /api/audit/items/12 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5667 - "GET /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5668 - "POST /api/audit/items/12 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:5669 - "GET /api/audit/items?key=***REDACTED***&status=pending HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5670 - "GET /api/audit/items?key=***REDACTED***&status=approved HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5671 - "GET /api/audit/items?key=***REDACTED***&status=rejected HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5672 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5673 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5674 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5675 - "POST /api/errands HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5676 - "GET /api/errands?tag=%E6%80%A5%E5%8D%95 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5677 - "GET /api/errands?category=meal HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5678 - "GET /api/errands?size=small&tag=%E6%98%93%E7%A2%8E HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5679 - "GET /api/errands?q=%E7%AC%AC%E4%B8%89%E9%A3%9F%E5%A0%82 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5680 - "POST /api/messages HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:5681 - "POST /api/errands/13/accept HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5682 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5683 - "POST /api/messages HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5684 - "POST /api/messages HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:5685 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5686 - "GET /api/messages?errand_id=13&viewer_id=9 HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:5687 - "GET /api/messages?errand_id=13&viewer_id=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5688 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5689 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5690 - "POST /api/register HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5691 - "POST /api/users/8/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5692 - "POST /api/users/10/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5693 - "POST /api/users/11/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5694 - "POST /api/users/12/routes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5695 - "GET /api/match?errand_id=14 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5696 - "GET /api/match?pickup=%E6%A0%A1%E5%86%85%E8%8F%9C%E9%B8%9F%E9%A9%BF%E7%AB%99 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:5697 - "GET /api/match?errand_id=13 HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:32486 - "GET /openapi.json HTTP/1.1" 200 OK
+INFO:     127.0.0.1:30756 - "GET / HTTP/1.1" 200 OK

@@ -38,7 +38,7 @@ print('\n3) 发一个含违禁词的单(自动拒绝),再人工通过让它重�
 s, pub = call('POST', '/api/register', {'name': '审核测试同学', 'student_id': 'audit-' + UNIQ})
 s, e = call('POST', '/api/errands', {
     'title': '人工复核演示单', 'content': '一瓶酒精喷雾', 'category': 'parcel',
-    'size': 'small', 'bounty': 8, 'requester_id': pub['id'], 'pickup': '横琴审核测试站',
+    'size': 'small', 'bounty': 8, 'requester_id': pub['id'], 'pickup': '审核测试驿站',
     'tags': ['急单']})
 eid = e['id']
 print('   自动审核:', e['audit_status'], '| 订单状态:', e['status'])

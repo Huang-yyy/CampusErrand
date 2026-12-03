@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from . import db
 from . import llm
 from . import audit_rules
+from . import visibility
 
 app = FastAPI(title="CampusErrand")
 app.add_middleware(
@@ -33,7 +34,7 @@ class PostErrand(BaseModel):
     description: str = ""
     category: str = "parcel"
     size: str = "medium"   # small | medium | large(物件大中小)
-    pickup: str = "Hengqin courier point"
+    pickup: str = "Campus parcel station"
     delivery: str = "Dormitory"
     bounty: float = 5.0
     pickup_code: str = ""
@@ -64,7 +65,7 @@ class SendMessage(BaseModel):
 
 class SetRoutes(BaseModel):
     user_id: int
-    routes: list[str]   # 常跑取件点/路线关键词,如 ["横琴菜鸟驿站","十字门"]
+    routes: list[str]   # 常跑取件点/路线关键词,如 ["校内菜鸟驿站","近邻宝快递柜"]
 
 
 class AuditDecision(BaseModel):
@@ -171,26 +172,9 @@ def list_errands(status: str | None = None, viewer_id: int | None = None,
             params.extend([kw, kw])
         sql += "ORDER BY e.created_at DESC"
         rows = conn.execute(sql, params).fetchall()
-        out = []
-        for r in rows:
-            d = dict(r)
-            # 三方可见、对外不公开:申报内容只对发布方可见;
-            # 接单者(顺路者)在接单后(already accepted)知情。
-            is_requester = d["requester_id"] == viewer_id
-            is_runner = (d["runner_id"] is not None and d["runner_id"] == viewer_id
-                         and d["status"] != "open")
-            # 方案 C:审核详情(申报内容/审核备注)只对「发布方」与「平台」可见。
-            # 接单者(顺路者)看不到具体申报内容 —— 只看到 类别 + 尺寸 + 已审核标记。
-            if not is_requester:
-                d["content"] = None
-                d["audit_note"] = None
-            # 隐私保护:取件码与发布者真实姓名只对参与者(发布方/已接单的顺路者)可见,
-            # 其余人一律脱敏 —— 避免真实姓名与取件码在公开列表泄露。
-            if not (is_requester or is_runner):
-                d["pickup_code"] = None
-                d["requester"] = "某同学"
-            out.append(d)
-        return out
+        # 唯一出口:所有字段裁剪都交给 VisibilityService(白名单 + 默认拒绝)。
+        # 新增字段不会因为忘记加判断而泄露 —— 不登记在策略表里就出不去。
+        return [visibility.to_public(dict(r), viewer_id=viewer_id) for r in rows]
     finally:
         conn.close()
 
@@ -214,7 +198,9 @@ def accept(eid: int, a: Accept):
             "UPDATE errands SET status='accepted', runner_id=?, accepted_at=datetime('now') "
             "WHERE id=?", (a.user_id, eid))
         conn.commit()
-        return dict(conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone())
+        row = dict(conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone())
+        # 接单这一刻起,该跑腿员才成为 bound_runner,取件码与申报内容开始对他可见
+        return visibility.to_public(row, viewer_id=a.user_id)
     finally:
         conn.close()
 
@@ -238,7 +224,8 @@ def deliver(eid: int, d: Deliver):
         conn.execute("UPDATE errands SET status='delivered', delivered_at=datetime('now') WHERE id=?",
                      (eid,))
         conn.commit()
-        return dict(conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone())
+        row = dict(conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone())
+        return visibility.to_public(row, viewer_id=d.user_id)
     finally:
         conn.close()
 
@@ -295,7 +282,8 @@ def audit_items(key: str = "", status: str | None = None, limit: int = 50):
         sql += "ORDER BY e.id DESC LIMIT ?"
         params.append(limit)
         rows = conn.execute(sql, params).fetchall()
-        return [dict(r) for r in rows]
+        # 管理员视角:这是全系统唯一能看到完整申报内容的地方
+        return [visibility.to_public(dict(r), is_admin=True) for r in rows]
     finally:
         conn.close()
 
@@ -455,6 +443,79 @@ def match_runners(errand_id: int | None = None, pickup: str | None = None):
         return {"pickup": target_pickup, "bounty": bounty, "matches": results}
     finally:
         conn.close()
+
+
+# ---------------- 单条订单(演示与前端刷新用,同样过 VisibilityService) ----------------
+@app.get("/api/errand/{eid}")
+def get_errand(eid: int, viewer_id: int | None = None):
+    """单条订单查询。access 剪辑与列表一致,保证"同一个人在任何入口看到的东西相同"。"""
+    conn = db.get_conn()
+    try:
+        row = conn.execute(
+            "SELECT e.*, u.name AS requester FROM errands e "
+            "LEFT JOIN users u ON u.id = e.requester_id WHERE e.id=?", (eid,)).fetchone()
+        if not row:
+            raise HTTPException(404, "errand not found")
+        return visibility.to_public(dict(row), viewer_id=viewer_id)
+    finally:
+        conn.close()
+
+
+# ---------------- AI 辅助:只给建议,不做决定 ---------------- #
+class AiSuggest(BaseModel):
+    content: str = ""
+    pickup: str = ""
+    delivery: str = ""
+    category: str = "parcel"
+
+
+AI_SYSTEM = (
+    "你是校园代取平台的发单助手。只输出 JSON,不要多余文字。"
+    "字段:bounty(number,人民币,3-20之间)、tips(string数组,最多2条,中文,20字以内)。"
+    "bounty 依据:取件点远近与物品大小给合理价,小额单要压在学生能接受的范围。"
+    "tips 只针对“申报内容是否可能被平台驳回”给出提示(如含电池、烟酒、药品、喷雾等)。"
+    "你只做提示,不判定能否通过 —— 最终由平台规则与人工审核决定。"
+)
+
+
+@app.post("/api/ai/suggest")
+def ai_suggest(s: AiSuggest):
+    """发单时给“建议赏金 + 申报提示”。
+
+    伦理边界(写在代码里,不只是写在 PPT 里):
+    - AI 只产出**建议**与**提示**,不写入订单、不影响 audit_status;
+    - 是否能发布由 audit_rules(规则)+ 管理员人工复核决定;
+    - LLM 不可用 / 无 key 时自动降级为本地规则,保证离线也能用。
+    """
+    rule = audit_rules.review(s.content)                     # 规则先跑,结果只用于提示
+    fallback = {
+        "bounty": llm.suggest_bounty(s.category, s.pickup, s.delivery),
+        "tips": ([rule["note"]] if rule["status"] == "rejected" else []) +
+                ([] if rule["status"] == "approved" else []),
+        "source": "local",
+    }
+    if not (llm.OLD_KEY or llm.NEW_KEY):
+        return fallback
+
+    prompt = (
+        f"取件点:{s.pickup or '校内菜鸟驿站'};送达点:{s.delivery or '宿舍'};"
+        f"品类:{s.category};申报内容:{s.content or '(空)'}。请给出建议赏金与提示。"
+    )
+    text, used, _ = llm.chat(prompt, system=AI_SYSTEM, max_tokens=200, temperature=0.2)
+    if not text:
+        return fallback
+    import json as _json
+    try:
+        start, end = text.find("{"), text.rfind("}")
+        data = _json.loads(text[start:end + 1])
+        bounty = float(data.get("bounty", fallback["bounty"]))
+        bounty = max(3.0, min(30.0, round(bounty, 1)))
+        tips = [str(t)[:40] for t in (data.get("tips") or [])][:2]
+        if rule["status"] == "rejected" and rule["note"] not in tips:
+            tips.append(rule["note"])
+        return {"bounty": bounty, "tips": tips[:3], "source": f"llm:{used}"}
+    except Exception:
+        return fallback
 
 
 # ---------------- static pages ----------------

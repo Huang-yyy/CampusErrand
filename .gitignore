@@ -7,3 +7,14 @@ __pycache__/
 .venv/
 
 screenshots/
+
+# 本地备份与含口令的原始运行日志(脱敏版见 evidence/)
+*.bak
+*.bak_*
+server_pre2.log
+server.err.log
+
+# Pre 演示素材与 PPT 构建脚本(含组员姓名学号,不属于平台代码)
+pre2_evidence/
+build_pre2.py
+build_pre2_cn.py

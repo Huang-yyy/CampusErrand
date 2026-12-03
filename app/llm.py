@@ -86,6 +86,6 @@ def suggest_bounty(category, pickup, delivery):
         base = 12.0
     elif category == "meal":
         base = 6.0
-    if "Hengqin" in pickup or "横琴" in pickup:
+    if "驿站" in pickup or "快递柜" in pickup or "station" in pickup.lower():
         base += 6.0
     return round(base, 1)

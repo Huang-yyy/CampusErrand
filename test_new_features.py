@@ -28,14 +28,14 @@ print('=' * 60)
 s, pub = call('POST', '/api/register', {'name': '标签测试发布方', 'student_id': 'tag-pub-' + UNIQ})
 s, run = call('POST', '/api/register', {'name': '标签测试接单者', 'student_id': 'tag-run-' + UNIQ})
 s, e1 = call('POST', '/api/errands', {
-    'title': '横琴菜鸟急单-易碎', 'content': '玻璃水杯一个', 'category': 'parcel',
+    'title': '菜鸟急单-易碎', 'content': '玻璃水杯一个', 'category': 'parcel',
     'size': 'small', 'bounty': 10, 'requester_id': pub['id'],
-    'pickup': '横琴菜鸟驿站', 'tags': ['急单', '易碎', '急单'],  # 故意重复,测去重
+    'pickup': '校内菜鸟驿站', 'tags': ['急单', '易碎', '急单'],  # 故意重复,测去重
 })
 s, e2 = call('POST', '/api/errands', {
-    'title': '十字门外卖', 'content': '密封盒饭', 'category': 'meal',
+    'title': '第三食堂外卖', 'content': '密封盒饭', 'category': 'meal',
     'size': 'medium', 'bounty': 6, 'requester_id': pub['id'],
-    'pickup': '十字门美食城', 'tags': ['生鲜'],
+    'pickup': '第三食堂', 'tags': ['生鲜'],
 })
 print('发单1 id=%s 审核=%s  发单2 id=%s 审核=%s' % (e1['id'], e1['audit_status'], e2['id'], e2['audit_status']))
 # 查库验证标签去重落库
@@ -58,9 +58,9 @@ s, lst = call('GET', '/api/errands?size=small&tag=' + urllib.parse.quote('易碎
 assert all(x['size'] == 'small' for x in lst)
 print('组合筛选 size=small + tag=易碎 ->', len(lst), '条')
 # 关键词搜索
-s, lst = call('GET', '/api/errands?q=' + urllib.parse.quote('十字门'))
-assert all('十字门' in x['pickup'] or '十字门' in x['title'] for x in lst)
-print('关键词 q=十字门 ->', [x['id'] for x in lst])
+s, lst = call('GET', '/api/errands?q=' + urllib.parse.quote('第三食堂'))
+assert all('第三食堂' in x['pickup'] or '第三食堂' in x['title'] for x in lst)
+print('关键词 q=第三食堂 ->', [x['id'] for x in lst])
 
 print()
 print('=' * 60)
@@ -106,26 +106,26 @@ print('=' * 60)
 print('任务3:按顺路程度排行匹配')
 print('=' * 60)
 # 三个潜在接单者设置不同路线
-s, r2 = call('POST', '/api/register', {'name': '常跑横琴学长', 'student_id': 'route-2-' + UNIQ})
-s, r3 = call('POST', '/api/register', {'name': '十字门常客', 'student_id': 'route-3-' + UNIQ})
+s, r2 = call('POST', '/api/register', {'name': '常跑驿站学长', 'student_id': 'route-2-' + UNIQ})
+s, r3 = call('POST', '/api/register', {'name': '食堂常客', 'student_id': 'route-3-' + UNIQ})
 s, r4 = call('POST', '/api/register', {'name': '完全不顺路', 'student_id': 'route-4-' + UNIQ})
-call('POST', '/api/users/%s/routes' % run['id'], {'user_id': run['id'], 'routes': ['横琴', '菜鸟驿站', '口岸']})
-call('POST', '/api/users/%s/routes' % r2['id'], {'user_id': r2['id'], 'routes': ['横琴', '菜鸟驿站']})
-call('POST', '/api/users/%s/routes' % r3['id'], {'user_id': r3['id'], 'routes': ['十字门']})
+call('POST', '/api/users/%s/routes' % run['id'], {'user_id': run['id'], 'routes': ['菜鸟驿站', '快递柜']})
+call('POST', '/api/users/%s/routes' % r2['id'], {'user_id': r2['id'], 'routes': ['菜鸟驿站', '近邻宝']})
+call('POST', '/api/users/%s/routes' % r3['id'], {'user_id': r3['id'], 'routes': ['第三食堂']})
 call('POST', '/api/users/%s/routes' % r4['id'], {'user_id': r4['id'], 'routes': ['市区']})
-# 对单2(十字门美食城,仍 open)做匹配
+# 对单2(第三食堂,仍 open)做匹配
 s, match = call('GET', '/api/match?errand_id=%s' % e2['id'])
 print('取件点:', match['pickup'])
 for i, m in enumerate(match['matches'], 1):
     print('  #%d %s 顺路分=%s 命中=%s 历史完成=%s' % (i, m['name'], m['score'], m['matched_routes'], m['delivered_count']))
 names = [m['name'] for m in match['matches']]
-assert '十字门常客' in names and '完全不顺路' not in names
+assert '食堂常客' in names and '完全不顺路' not in names
 print('不顺路者已被排除:', '完全不顺路' not in names)
 # 用 pickup 参数直接匹配(不依赖具体订单)
-s, match2 = call('GET', '/api/match?pickup=' + urllib.parse.quote('横琴菜鸟驿站'))
+s, match2 = call('GET', '/api/match?pickup=' + urllib.parse.quote('校内菜鸟驿站'))
 scores = {m['name']: m['score'] for m in match2['matches']}
-print('pickup=横琴菜鸟驿站 的分数:', scores)
-assert scores.get('标签测试接单者', 0) >= scores.get('常跑横琴学长', 0)
+print('pickup=校内菜鸟驿站 的分数:', scores)
+assert scores.get('标签测试接单者', 0) >= scores.get('常跑驿站学长', 0)
 # 已接单的任务不允许再匹配
 s, r = call('GET', '/api/match?errand_id=%s' % e1['id'])
 print('已接单任务再匹配(应400):', s)
