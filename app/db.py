@@ -106,6 +106,11 @@ def init_db():
     try:
         conn.executescript(SCHEMA)
         _migrate(conn)
+        # 王琛模块的课程功能表与异常订单列(延迟导入避免循环依赖,幂等)
+        from .course_features import migrate as _migrate_course
+        from .exception_orders import migrate as _migrate_exceptions
+        _migrate_course(conn)
+        _migrate_exceptions(conn)
         conn.commit()
     finally:
         conn.close()

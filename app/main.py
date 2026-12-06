@@ -15,6 +15,8 @@ from . import db
 from . import llm
 from . import audit_rules
 from . import visibility
+from . import course_features
+from . import exception_orders
 
 app = FastAPI(title="CampusErrand")
 app.add_middleware(
@@ -24,6 +26,24 @@ app.add_middleware(
 
 STATIC = Path(__file__).parent.parent / "static"
 app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+# 王琛负责的课程功能(交接核对/押金/信用申诉/警告封禁 + 异常订单)以独立 router 挂载,
+# 路径均为 /api/course/* 与 /api/errands/{id}/handover,与主流程零冲突。
+app.include_router(course_features.router)
+app.include_router(exception_orders.router)
+
+
+@app.on_event("startup")
+async def _run_course_migrations():
+    # 幂等迁移:为已存在的库补 course_* 表与异常订单列,重复执行安全。
+    conn = db.get_conn()
+    try:
+        course_features.migrate(conn)
+        exception_orders.migrate(conn)
+    finally:
+        conn.close()
+    # 异常订单定时扫描:超时 open 单自动重新上架(60 秒一轮)
+    exception_orders.start_watcher()
 
 # 取件码到期前多少分钟开始提醒(默认提前 2 小时,可用环境变量覆盖)
 PICKUP_REMIND_MINUTES = int(os.getenv("CAMPUS_PICKUP_REMIND_MINUTES", "120"))
@@ -165,6 +185,12 @@ def post_errand(e: PostErrand):
             (e.title.strip(), e.description, e.category, e.size, e.pickup, e.delivery,
              e.bounty, e.requester_id, pickup_code, e.content, result["status"],
              result["note"], status, tag_str, e.pickup_valid_minutes))
+        # 王琛·交接核对需要稳定的物品编号:新单立即生成 CE-<id>,不依赖下次启动迁移
+        new_id = cur.lastrowid
+        conn.execute(
+            "UPDATE errands SET item_number=? WHERE id=? "
+            "AND (item_number IS NULL OR TRIM(item_number)='')",
+            (f"CE-{new_id}", new_id))
         conn.commit()
         return {"id": cur.lastrowid, "status": status,
                 "audit_status": result["status"], "audit_note": result["note"],

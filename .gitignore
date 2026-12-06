@@ -18,3 +18,7 @@ server.err.log
 pre2_evidence/
 build_pre2.py
 build_pre2_cn.py
+
+# 交接照片是运行时用户上传的隐私内容,不入库,但保留目录
+private_handover_uploads/*
+!private_handover_uploads/.gitkeep

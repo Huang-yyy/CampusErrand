@@ -2,3 +2,10 @@
 fastapi
 uvicorn
 pydantic
+# 交接核对的照片上传(Form/File)与图片校验
+python-multipart
+Pillow
+
+# 测试:tests/ 下的 pytest 用例需要
+pytest
+httpx
