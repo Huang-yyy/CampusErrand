@@ -34,7 +34,9 @@ CREATE TABLE IF NOT EXISTS errands (
     accepted_at   TEXT,
     delivered_at  TEXT,
     audited_at    TEXT,
-    tags          TEXT NOT NULL DEFAULT ''   -- 任务标签,逗号分隔(如:急单,易碎,生鲜)
+    tags          TEXT NOT NULL DEFAULT '',  -- 任务标签,逗号分隔(如:急单,易碎,生鲜)
+    pickup_valid_minutes  INTEGER NOT NULL DEFAULT 1440,  -- 取件码有效期(接单后分钟数)
+    pickup_code_expires_at TEXT                            -- 取件码到期时间(UTC)
 );
 
 -- 平台内私聊(全程留痕:只新增、不修改不删除)
@@ -53,6 +55,20 @@ CREATE TABLE IF NOT EXISTS user_routes (
     route_tag  TEXT NOT NULL,
     PRIMARY KEY (user_id, route_tag)
 );
+
+-- 送达满意度双向评分:发布方评接单者、接单者也评发布方
+CREATE TABLE IF NOT EXISTS ratings (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    errand_id   INTEGER NOT NULL REFERENCES errands(id),
+    from_id     INTEGER NOT NULL REFERENCES users(id),
+    to_id       INTEGER NOT NULL REFERENCES users(id),
+    from_role   TEXT NOT NULL,               -- requester(发布方评接单者) | runner(接单者评发布方)
+    score       INTEGER NOT NULL,            -- 1 ~ 5 星
+    comment     TEXT NOT NULL DEFAULT '',
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE (errand_id, from_id)              -- 同一订单每人只能评一次
+);
+CREATE INDEX IF NOT EXISTS idx_ratings_to ON ratings(to_id);
 
 -- 迁移:为已存在的旧库补充新列(幂等)
 """
@@ -75,6 +91,8 @@ def _migrate(conn):
         "audit_note": "ADD COLUMN audit_note TEXT",
         "audited_at": "ADD COLUMN audited_at TEXT",
         "tags": "ADD COLUMN tags TEXT NOT NULL DEFAULT ''",
+        "pickup_valid_minutes": "ADD COLUMN pickup_valid_minutes INTEGER NOT NULL DEFAULT 1440",
+        "pickup_code_expires_at": "ADD COLUMN pickup_code_expires_at TEXT",
     }
     existing = {r["name"] for r in conn.execute("PRAGMA table_info(errands)").fetchall()}
     for name, ddl in cols.items():

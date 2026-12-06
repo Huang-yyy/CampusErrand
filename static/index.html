@@ -49,6 +49,15 @@
                border:1px solid #e8ecf3; border-radius:8px; margin-bottom:8px; }
   .rank-no { display:inline-block; width:24px; height:24px; line-height:24px; text-align:center;
              border-radius:50%; background:var(--brand); color:#fff; font-size:12px; margin-right:8px; }
+  .rate-stars { font-size:30px; color:#d7dbe3; cursor:pointer; letter-spacing:4px; user-select:none; }
+  .rate-stars span.on { color:#f5a623; }
+  .remind { margin-top:8px; padding:8px 11px; border-radius:6px; font-size:13px; font-weight:600; }
+  .remind.warn { background:#fff8e1; color:#8a5a00; border:1px solid #ffe0a3; }
+  .remind.bad { background:#fdecea; color:#b3261e; border:1px solid #f5c2c0; }
+  .map-btn { flex:1; min-width:130px; text-align:center; padding:12px 10px; border-radius:8px;
+             text-decoration:none; font-size:14px; font-weight:600; border:1px solid #dbe3ef;
+             background:#f7f9ff; color:var(--brand); }
+  .map-btn:hover { background:#eef3ff; border-color:#b9c9e8; }
   footer { text-align:center; color:#9aa; font-size:12px; padding:18px; }
 </style>
 </head>
@@ -99,6 +108,17 @@
           <input id="f_bounty" type="number" value="8" min="1" style="flex:1">
           <button class="sm ghost" id="btn_ai" type="button" title="根据取件点与申报内容给出建议价与风险提示">AI 建议</button>
         </div>
+      </div>
+      <div><label>取件码有效期（接单后）</label>
+        <select id="f_valid">
+          <option value="30">30 分钟</option>
+          <option value="60">1 小时</option>
+          <option value="360">6 小时</option>
+          <option value="720">12 小时</option>
+          <option value="1440" selected>24 小时</option>
+          <option value="2880">48 小时</option>
+        </select>
+      </div>
       </div>
       <div><label>任务标签(逗号分隔,可留空)</label>
         <input id="f_tags" placeholder="如:急单, 易碎, 生鲜"></div>
@@ -178,9 +198,15 @@ function paintMe(){
   $('btn_login').style.display  = on ? 'none' : '';
   $('btn_recharge').style.display = on ? '' : 'none';
   $('btn_logout').style.display = on ? 'inline-block' : 'none';
-  $('me_info').textContent = on
-    ? ('✔ 已登录：' + (ME.name || '同步中…') + (ME.balance != null ? '（余额 ¥' + ME.balance + '）' : ''))
-    : '';
+  let info = '';
+  if(on){
+    info = '✔ 已登录：' + (ME.name || '同步中…')
+      + (ME.balance != null ? '（余额 ¥' + ME.balance + '）' : '');
+    info += ME.rating_count
+      ? '（信誉 ' + ME.rating_avg + '★ · ' + ME.rating_count + ' 次评价）'
+      : '（暂无评价）';
+  }
+  $('me_info').textContent = info;
 }
 
 function api(path, body){
@@ -253,6 +279,7 @@ $('btn_post').onclick = async ()=>{
     delivery:$('f_delivery').value, bounty:parseFloat($('f_bounty').value),
     content:$('f_content').value.trim(),
     tags:$('f_tags').value.split(',').map(s=>s.trim()).filter(Boolean),
+    pickup_valid_minutes: parseInt($('f_valid').value, 10),
     requester_id: ME.id, pickup_code:'CODE-'+Math.random().toString(36).slice(2,8)
   };
   try{
@@ -272,6 +299,16 @@ function fmtTime(s){
   if(isNaN(d)) return s;
   return d.toLocaleString('zh-CN', {timeZone:'Asia/Shanghai', hour12:false,
     year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+
+/* 剩余时间格式化:用于取件码到期倒计时 */
+function fmtRemain(sec){
+  if(sec == null) return '';
+  if(sec <= 0) return '已过期';
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+  if(h > 0) return h + ' 小时' + (m ? m + ' 分钟' : '');
+  if(m > 0) return m + ' 分钟';
+  return Math.max(1, sec) + ' 秒';
 }
 
 async function refresh(){
@@ -310,12 +347,38 @@ function renderErrand(e, mine){
   // 发布者视角:给出明确的进度提示,避免"发完单没后续"的感觉
   if(mine && e.status==='open') act = '<span class="meta">⏳ 等待接单中…</span>';
   if(mine && e.status==='accepted') act = '<span class="meta">🏃 已有人接单,取件中…</span>';
-  // 已完成:把结算结果写清楚
-  if(e.status==='delivered') act = `<span class="ok">✅ 已完成 · 悬赏 ¥${e.bounty} 已结算给接单者</span>`;
-  // 取件码:只有发布者(请求方)在已接后可见;顺路者接单后也需要看到取件码
+  // 已完成:写清结算结果 + 双向满意度评分状态
+  let ratingDetail = '';
+  if(e.status==='delivered'){
+    act = `<span class="ok">✅ 已完成 · 悬赏 ¥${e.bounty} 已结算给接单者</span>`;
+    const isParticipant = ME && (mine || e.runner_id===ME.id);
+    if(isParticipant){
+      const my = e.my_rating, other = e.other_rating;
+      if(!my){
+        act += `<button class="sm" style="margin-left:8px" onclick="openRate(${e.id})">⭐ 评价送达满意度</button>`;
+      } else if(!other){
+        act += `<span class="meta" style="margin-left:8px">⭐ 你已评 ${my.score} 星,等待对方评价…</span>`;
+      } else {
+        act += `<span class="meta" style="margin-left:8px">⭐ 双向互评完成：你给 TA ${my.score} 星 · TA 给你 ${other.score} 星</span>`;
+      }
+      if(my && my.comment)
+        ratingDetail += `<div class="meta">我的评价：${esc(my.comment)}</div>`;
+      if(other && other.comment)
+        ratingDetail += `<div class="meta">对方评价：${esc(other.comment)}</div>`;
+    }
+  }
+  // 取件码:只有发布者与已接单的顺路者可见;并展示有效期与到期前提醒
   let code='';
-  if(e.status==='accepted' && (mine || (ME && e.runner_id===ME.id)) && e.pickup_code)
-    code = `<div class="meta">取件码：<b>${esc(e.pickup_code)}</b></div>`;
+  if(e.status==='accepted' && (mine || (ME && e.runner_id===ME.id))){
+    if(e.pickup_code)
+      code = `<div class="meta">取件码：<b>${esc(e.pickup_code)}</b></div>`;
+    if(e.pickup_code_expires_at)
+      code += `<div class="meta">⏳ 取件码有效期至：${fmtTime(e.pickup_code_expires_at)}（剩余 ${fmtRemain(e.pickup_code_remaining_seconds)}）</div>`;
+    if(e.pickup_code_reminder==='expired')
+      code += `<div class="remind bad">⚠️ 取件码已过期 —— 请尽快联系发布方确认新的取件码，避免无法取件。</div>`;
+    else if(e.pickup_code_reminder==='expiring')
+      code += `<div class="remind warn">⏰ 取件码即将到期（剩余 ${fmtRemain(e.pickup_code_remaining_seconds)}），请尽快前往取件。</div>`;
+  }
   // 标注是否本人接单
   const mineTag = (ME && e.runner_id===ME.id) ? ' <span class="badge" style="background:#e5f6ec;color:#0a7">我接的单</span>' : '';
   // 方案 C:审核详情(申报内容)仅「发布方」与「平台」可见;
@@ -331,6 +394,8 @@ function renderErrand(e, mine){
   // 顺路匹配:我发布的、还没人接的单,可以看推荐接单者排行
   const matchBtn = (mine && e.status==='open')
     ? `<button class="sm ghost" style="margin-left:8px" onclick="openMatch(${e.id})">🧭 顺路匹配</button>` : '';
+  // 取件点导航:所有任务都能查看取件点并跳转第三方地图
+  const navBtn = `<button class="sm ghost" style="margin-left:8px" onclick="openNav(${e.id})">📍 导航到取件点</button>`;
   return `<div class="errand">
     <div><b>${esc(e.title)}</b> <span class="badge">${badge}</span>${auditTag}${mineTag}</div>
     <div class="meta">${esc(e.pickup)} → ${esc(e.delivery)} · 悬赏 ¥${e.bounty}${sizeLabel?' · '+sizeLabel:''} · 发布:${esc(e.requester||'')}</div>
@@ -339,7 +404,8 @@ function renderErrand(e, mine){
     ${e.description?`<div class="meta">${esc(e.description)}</div>`:''}
     ${contentHtml}
     ${code}
-    <div style="margin-top:6px">${act}${chatBtn}${matchBtn}</div>
+    ${ratingDetail}
+    <div style="margin-top:6px">${act}${navBtn}${chatBtn}${matchBtn}</div>
   </div>`;
 }
 
@@ -351,10 +417,45 @@ async function deliver(eid){
   try{
     const r = await api('/api/errands/'+eid+'/deliver', {user_id:ME.id});
     alert('✅ 已确认送达！\n\n悬赏 ¥'+r.bounty+' 已自动结算：\n· 从发布者账户扣除 ¥'+r.bounty
-          +'\n· 已加到你的账户（模拟币）');
+          +'\n· 已加到你的账户（模拟币）\n\n别忘了给发布方一个送达满意度评价哦～');
     refresh();
   }
   catch(e){ alert('确认失败：'+e.message); }
+}
+
+/* ---------- 送达满意度双向评分 ---------- */
+async function openRate(eid){
+  if(!ME) return alert('请先登录');
+  showModal('送达满意度评价（双向）',
+    `<div class="meta" style="margin-bottom:10px">请为本次送达体验打分。双方互评后，可在订单里看到彼此的评价结果。</div>
+     <label>满意度</label>
+     <div id="rate_stars" class="rate-stars">
+       ${[1,2,3,4,5].map(n=>`<span data-v="${n}" onclick="pickRateStar(${n})">★</span>`).join('')}
+     </div>
+     <div class="meta" id="rate_hint" style="margin-top:4px"></div>
+     <label>评价内容（可选，最多 300 字）</label>
+     <textarea id="rate_comment" rows="3" placeholder="说说这次送达的体验…"></textarea>
+     <div style="margin-top:12px"><button id="rate_submit">提交评价</button></div>`);
+  paintStars(5);
+  $('rate_submit').onclick = ()=>submitRating(eid);
+}
+function paintStars(n){
+  window._rateScore = n;
+  document.querySelectorAll('#rate_stars span').forEach(s=>{
+    s.classList.toggle('on', parseInt(s.dataset.v, 10) <= n);
+  });
+  const hint = {1:'1 星 · 很不满意', 2:'2 星 · 不太满意', 3:'3 星 · 一般',
+                4:'4 星 · 满意', 5:'5 星 · 非常满意'}[n];
+  if($('rate_hint')) $('rate_hint').textContent = hint;
+}
+function pickRateStar(n){ paintStars(n); }
+async function submitRating(eid){
+  try{
+    await api('/api/errands/'+eid+'/ratings',
+      {from_id: ME.id, score: window._rateScore, comment: $('rate_comment').value.trim()});
+    closeModal();
+    refresh();
+  }catch(e){ alert('提交失败：'+e.message); }
 }
 
 /* ---------- 任务1:筛选栏 ---------- */
@@ -385,6 +486,28 @@ function showModal(title, innerHtml){
          <h4><span>${esc(title)}</span><button class="sm ghost" onclick="closeModal()">关闭</button></h4>
          <div class="body">${innerHtml}</div>
        </div></div>`;
+}
+
+/* ---------- 取件点导航 ---------- */
+async function openNav(eid){
+  try{
+    const r = await api('/api/errands/'+eid+'/navigation');
+    window._navPickup = r.pickup;
+    showModal('取件点导航',
+      `<div class="meta" style="margin-bottom:12px">取件点：<b>${esc(r.pickup)}</b><br>送达地点：${esc(r.delivery)}</div>
+       <div style="display:flex;flex-wrap:wrap;gap:10px">
+         <a class="map-btn" href="${r.links.amap}" target="_blank" rel="noopener">🟢 高德地图</a>
+         <a class="map-btn" href="${r.links.baidu}" target="_blank" rel="noopener">🔵 百度地图</a>
+         <a class="map-btn" href="${r.links.tencent}" target="_blank" rel="noopener">🟦 腾讯地图</a>
+       </div>
+       <div style="margin-top:14px"><button class="sm ghost" onclick="copyPickup()">📋 复制取件地址</button></div>
+       <div class="meta" style="margin-top:12px">手机点击会唤起对应地图 App 并定位到取件点；电脑会打开地图网页。</div>`);
+  }catch(e){ alert('导航信息获取失败：'+e.message); }
+}
+async function copyPickup(){
+  const text = window._navPickup || '';
+  try{ await navigator.clipboard.writeText(text); alert('已复制取件地址：' + text); }
+  catch(e){ prompt('请手动复制取件地址：', text); }
 }
 
 /* ---------- 任务2:任务内私聊(全程留痕) ---------- */
@@ -450,6 +573,9 @@ async function openMatch(eid){
 ME = loadMe();
 paintMe();
 refresh().catch(()=>{});
+
+/* 每分钟刷新一次列表:让取件码剩余时间/到期提醒自动更新(仅刷新数据,不打断表单) */
+setInterval(()=>{ if(ME && document.visibilityState==='visible') refresh().catch(()=>{}); }, 60000);
 </script>
 </body>
 </html>

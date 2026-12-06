@@ -53,6 +53,19 @@ POLICY: dict[str, dict[str, bool]] = {
         ROLE_BOUND_RUNNER: True,
         ROLE_PUBLIC: False,
     },
+    # 取件码到期时间与有效期:与取件码同级别,仅参与者可见,路人一律 None
+    "pickup_code_expires_at": {
+        ROLE_REQUESTER: True,
+        ROLE_ADMIN: False,
+        ROLE_BOUND_RUNNER: True,
+        ROLE_PUBLIC: False,
+    },
+    "pickup_valid_minutes": {
+        ROLE_REQUESTER: True,
+        ROLE_ADMIN: False,
+        ROLE_BOUND_RUNNER: True,
+        ROLE_PUBLIC: False,
+    },
 }
 
 # ---------------- 公开字段白名单 ----------------
