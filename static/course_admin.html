@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CampusErrand · 争议与信用管理</title>
+<style>
+body{margin:0;background:#f4f7fb;font:15px system-ui,"Microsoft YaHei",sans-serif;color:#26334a}
+header{background:#1a4fb0;color:white;padding:20px}main{max-width:1000px;margin:24px auto;padding:0 18px}
+section{background:white;border:1px solid #dce3ed;border-radius:12px;padding:20px;margin:18px 0;box-shadow:0 1px 3px #ddd}
+article{padding:14px;border-bottom:1px solid #e8eaf0;line-height:1.8}button{background:#1a4fb0;color:white;border:0;padding:8px 12px;border-radius:6px;cursor:pointer;margin:4px}
+.ce-small{font-size:12px;padding:5px 8px}input{padding:10px;border:1px solid #ccd3e0;border-radius:7px;min-width:260px}
+a{color:#1a4fb0}header a{color:white}
+</style></head>
+<body><header><h2>CampusErrand · 人工争议与信用管理</h2><p>课程演示后台，所有扣押金和申诉裁定均需有书面理由</p><a href="/">返回跑腿平台</a></header>
+<main><section><h3>管理员验证</h3><p>使用与现有平台审核后台相同的 CAMPUS_PLATFORM_KEY 环境变量。</p>
+<input id="course_admin_key" type="password" autocomplete="off" placeholder="输入管理员口令">
+<button onclick="courseAdminLoad()">查看案件与申诉</button>
+<p style="color:#9b6000">注意：原项目使用演示身份机制和默认管理员密钥，禁止公网部署，也不要使用真实资金。</p></section>
+<div id="course_admin_content"></div></main>
+<script src="/static/course_ui.js"></script>
+</body></html>
