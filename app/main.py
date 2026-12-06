@@ -1,7 +1,10 @@
 """CampusErrand backend - FastAPI + SQLite."""
 
 import os
+import secrets
+from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -20,6 +23,9 @@ app.add_middleware(
 
 STATIC = Path(__file__).parent.parent / "static"
 app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+# 取件码到期前多少分钟开始提醒(默认提前 2 小时,可用环境变量覆盖)
+PICKUP_REMIND_MINUTES = int(os.getenv("CAMPUS_PICKUP_REMIND_MINUTES", "120"))
 
 
 # ---------------- request models ----------------
@@ -40,6 +46,7 @@ class PostErrand(BaseModel):
     requester_id: int
     content: str = ""   # 发布方申报的包裹内容(必填,仅三方可见)
     tags: list[str] = []   # 任务标签(如 急单/易碎/生鲜),任务1
+    pickup_valid_minutes: int = 1440   # 取件码有效期:接单后多少分钟内有效(默认 24 小时)
 
 
 class Accept(BaseModel):
@@ -48,6 +55,12 @@ class Accept(BaseModel):
 
 class Deliver(BaseModel):
     user_id: int
+
+
+class RateErrand(BaseModel):
+    from_id: int
+    score: int          # 1 ~ 5 星
+    comment: str = ""
 
 
 class Recharge(BaseModel):
@@ -97,6 +110,17 @@ def _user(conn, user_id):
     return row
 
 
+def _nav_links(address: str) -> dict:
+    """按取件地址生成高德/百度/腾讯地图的搜索导航链接(手机端会自动唤起地图 App)。"""
+    kw = quote(address or "")
+    return {
+        "amap": "https://uri.amap.com/search?keyword=%s&callnative=1" % kw,
+        "baidu": "https://api.map.baidu.com/geocoder?address=%s&output=html&src=campus-errand" % kw,
+        "tencent": "https://apis.map.qq.com/uri/v1/search?keyword=%s&referer=campus-errand" % kw,
+        "amap_web": "https://ditu.amap.com/search?query=%s" % kw,
+    }
+
+
 # ---------------- routes ----------------
 @app.get("/api/health")
 def health():
@@ -121,6 +145,8 @@ def register(r: Register):
 
 @app.post("/api/errands")
 def post_errand(e: PostErrand):
+    if e.pickup_valid_minutes < 1 or e.pickup_valid_minutes > 10080:
+        raise HTTPException(400, "取件码有效期需在 1 分钟 ~ 7 天(10080 分钟)之间")
     conn = db.get_conn()
     try:
         _user(conn, e.requester_id)
@@ -128,16 +154,20 @@ def post_errand(e: PostErrand):
         result = audit_rules.review(e.content)
         status = "open" if result["status"] == "approved" else "rejected"
         tag_str = normalize_tags(e.tags)
+        # 未传取件码时自动生成,保证取件码有效期与提醒始终有码可用
+        pickup_code = (e.pickup_code or "").strip() or ("CODE-" + secrets.token_hex(3).upper())
         cur = conn.execute(
             "INSERT INTO errands(title, description, category, size, pickup, delivery, bounty, "
-            "requester_id, pickup_code, content, audit_status, audit_note, status, tags) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "requester_id, pickup_code, content, audit_status, audit_note, status, tags, "
+            "pickup_valid_minutes) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (e.title.strip(), e.description, e.category, e.size, e.pickup, e.delivery,
-             e.bounty, e.requester_id, e.pickup_code, e.content, result["status"],
-             result["note"], status, tag_str))
+             e.bounty, e.requester_id, pickup_code, e.content, result["status"],
+             result["note"], status, tag_str, e.pickup_valid_minutes))
         conn.commit()
         return {"id": cur.lastrowid, "status": status,
-                "audit_status": result["status"], "audit_note": result["note"]}
+                "audit_status": result["status"], "audit_note": result["note"],
+                "pickup_valid_minutes": e.pickup_valid_minutes}
     finally:
         conn.close()
 
@@ -189,7 +219,39 @@ def list_errands(status: str | None = None, viewer_id: int | None = None,
             if not (is_requester or is_runner):
                 d["pickup_code"] = None
                 d["requester"] = "某同学"
+                d["pickup_code_expires_at"] = None
+                d["pickup_valid_minutes"] = None
+            # 取件码有效期:仅参与者、已接单时计算剩余时间,并在到期前给出提醒状态
+            d["pickup_code_remaining_seconds"] = None
+            d["pickup_code_reminder"] = None
+            if (is_requester or is_runner) and d["status"] == "accepted" \
+                    and d.get("pickup_code_expires_at"):
+                try:
+                    exp = datetime.strptime(
+                        d["pickup_code_expires_at"], "%Y-%m-%d %H:%M:%S"
+                    ).replace(tzinfo=timezone.utc)
+                    remain = int((exp - datetime.now(timezone.utc)).total_seconds())
+                    d["pickup_code_remaining_seconds"] = remain
+                    if remain <= 0:
+                        d["pickup_code_reminder"] = "expired"
+                    elif remain <= PICKUP_REMIND_MINUTES * 60:
+                        d["pickup_code_reminder"] = "expiring"
+                except ValueError:
+                    pass
             out.append(d)
+        # 已送达订单:附带当前用户视角的双向评分状态(仅订单参与者可见)
+        if viewer_id:
+            for d in out:
+                if d["status"] == "delivered" and viewer_id in (d["requester_id"], d["runner_id"]):
+                    rr = conn.execute(
+                        "SELECT r.*, uf.name AS from_name, ut.name AS to_name "
+                        "FROM ratings r JOIN users uf ON uf.id=r.from_id "
+                        "JOIN users ut ON ut.id=r.to_id WHERE r.errand_id=? ORDER BY r.id",
+                        (d["id"],)).fetchall()
+                    d["my_rating"] = next(
+                        (dict(x) for x in rr if x["from_id"] == viewer_id), None)
+                    d["other_rating"] = next(
+                        (dict(x) for x in rr if x["from_id"] != viewer_id), None)
         return out
     finally:
         conn.close()
@@ -210,11 +272,35 @@ def accept(eid: int, a: Accept):
             raise HTTPException(404, "user not found")
         if e["requester_id"] == a.user_id:
             raise HTTPException(400, "cannot accept your own errand")
+        # 接单即开始计算取件码有效期:到期时间 = 接单时刻 + 发布方设定的有效期分钟数
+        valid_minutes = int(e["pickup_valid_minutes"] or 1440)
         conn.execute(
-            "UPDATE errands SET status='accepted', runner_id=?, accepted_at=datetime('now') "
-            "WHERE id=?", (a.user_id, eid))
+            "UPDATE errands SET status='accepted', runner_id=?, accepted_at=datetime('now'), "
+            "pickup_code_expires_at=datetime('now', ?) WHERE id=?",
+            (a.user_id, "+%d minutes" % valid_minutes, eid))
         conn.commit()
         return dict(conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone())
+    finally:
+        conn.close()
+
+
+# ---------------- 取件点导航 ----------------
+@app.get("/api/errands/{eid}/navigation")
+def errand_navigation(eid: int):
+    """返回取件点导航链接:高德 / 百度 / 腾讯地图,手机端点击可唤起地图 App。"""
+    conn = db.get_conn()
+    try:
+        e = conn.execute(
+            "SELECT id, title, pickup, delivery FROM errands WHERE id=?", (eid,)).fetchone()
+        if not e:
+            raise HTTPException(404, "订单不存在")
+        return {
+            "errand_id": eid,
+            "title": e["title"],
+            "pickup": e["pickup"],
+            "delivery": e["delivery"],
+            "links": _nav_links(e["pickup"]),
+        }
     finally:
         conn.close()
 
@@ -243,6 +329,71 @@ def deliver(eid: int, d: Deliver):
         conn.close()
 
 
+# ---------------- 送达满意度双向评分 ----------------
+@app.post("/api/errands/{eid}/ratings")
+def rate_errand(eid: int, r: RateErrand):
+    """送达后双方互评:发布方评接单者,接单者评发布方;每人每单仅一次(1~5 星)。"""
+    if r.score < 1 or r.score > 5:
+        raise HTTPException(400, "评分需在 1 ~ 5 星之间")
+    comment = (r.comment or "").strip()
+    if len(comment) > 300:
+        raise HTTPException(400, "评价内容不能超过 300 字")
+    conn = db.get_conn()
+    try:
+        e = conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone()
+        if not e:
+            raise HTTPException(404, "订单不存在")
+        if e["status"] != "delivered":
+            raise HTTPException(400, "订单送达后才能评分")
+        if e["runner_id"] is None:
+            raise HTTPException(400, "订单还没有接单者")
+        if r.from_id == e["requester_id"]:
+            to_id, from_role = e["runner_id"], "requester"
+        elif r.from_id == e["runner_id"]:
+            to_id, from_role = e["requester_id"], "runner"
+        else:
+            raise HTTPException(403, "仅订单发布方与接单者可以互相评分")
+        if conn.execute("SELECT 1 FROM ratings WHERE errand_id=? AND from_id=?",
+                        (eid, r.from_id)).fetchone():
+            raise HTTPException(400, "你已评价过该订单")
+        cur = conn.execute(
+            "INSERT INTO ratings(errand_id, from_id, to_id, from_role, score, comment) "
+            "VALUES (?,?,?,?,?,?)",
+            (eid, r.from_id, to_id, from_role, r.score, comment))
+        conn.commit()
+        return dict(conn.execute(
+            "SELECT r.*, uf.name AS from_name, ut.name AS to_name "
+            "FROM ratings r JOIN users uf ON uf.id=r.from_id "
+            "JOIN users ut ON ut.id=r.to_id WHERE r.id=?",
+            (cur.lastrowid,)).fetchone())
+    finally:
+        conn.close()
+
+
+@app.get("/api/errands/{eid}/ratings")
+def errand_ratings(eid: int, viewer_id: int):
+    """查看订单的双向评分(仅订单发布方与接单者可见)。"""
+    conn = db.get_conn()
+    try:
+        e = conn.execute("SELECT * FROM errands WHERE id=?", (eid,)).fetchone()
+        if not e:
+            raise HTTPException(404, "订单不存在")
+        pair = {e["requester_id"], e["runner_id"]}
+        if viewer_id not in pair or e["runner_id"] is None:
+            raise HTTPException(403, "仅订单发布方与接单者可查看评分")
+        rows = [dict(x) for x in conn.execute(
+            "SELECT r.*, uf.name AS from_name, ut.name AS to_name "
+            "FROM ratings r JOIN users uf ON uf.id=r.from_id "
+            "JOIN users ut ON ut.id=r.to_id WHERE r.errand_id=? ORDER BY r.id",
+            (eid,)).fetchall()]
+        my = next((x for x in rows if x["from_id"] == viewer_id), None)
+        other = next((x for x in rows if x["from_id"] != viewer_id), None)
+        return {"errand_id": eid, "status": e["status"], "ratings": rows,
+                "my_rating": my, "other_rating": other}
+    finally:
+        conn.close()
+
+
 # ---------------- 模拟货币:充值 / 查余额(测试阶段,不涉及真实支付) ----------------
 @app.post("/api/recharge")
 def recharge(r: Recharge):
@@ -261,10 +412,16 @@ def recharge(r: Recharge):
 
 @app.get("/api/user/{uid}")
 def get_user(uid: int):
-    """查询用户信息(界面用于同步余额变化)。"""
+    """查询用户信息(界面用于同步余额变化 + 展示双向评分信誉)。"""
     conn = db.get_conn()
     try:
-        return dict(_user(conn, uid))
+        user = dict(_user(conn, uid))
+        agg = conn.execute(
+            "SELECT COUNT(*) AS c, AVG(score) AS avg_score FROM ratings WHERE to_id=?",
+            (uid,)).fetchone()
+        user["rating_count"] = agg["c"] or 0
+        user["rating_avg"] = round(agg["avg_score"], 2) if agg["avg_score"] is not None else None
+        return user
     finally:
         conn.close()
 
